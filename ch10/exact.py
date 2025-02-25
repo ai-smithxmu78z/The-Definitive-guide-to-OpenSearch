@@ -41,7 +41,6 @@ import movie_source
 import os
 from os_client_factory import OSClientFactory
 import opensearchpy.helpers
-import time
 
 
 # Be sure to set these environment variables, especially the
