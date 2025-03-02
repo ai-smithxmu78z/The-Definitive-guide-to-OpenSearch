@@ -40,7 +40,6 @@ Note:
 from copy import deepcopy
 import index_utils
 import logging
-import model_utils
 import movie_source
 from opensearchpy import OpenSearch
 import opensearchpy.helpers
@@ -48,18 +47,18 @@ import time
 
 
 # We recommend 10% of the total documents for training.
-BULK_SIZE = 100
 DOCS_PER_BULK = 1000
 TOTAL_NUMBER_OF_BULKS = 10
 
 
 # Defines the training index name. The script loads raw vector data into this
 # index and calls the train API to prepare for creating the IVF index
-TRAINING_INDEX_NAME = 'approximate_movies_training'
-TRAINING_MODEL_NAME = 'approximate_movies_model'
+TRAINING_INDEX_NAME = 'ivf_training'
+TRAINING_MODEL_NAME = 'ivf_model'
 TRAINING_SOURCE_FIELD_NAME = 'embedding_source'
 TRAINING_DEST_FIELD_NAME = 'embedding'
-TRAINING_PIPELINE_NAME = 'training_pipeline'
+TRAINING_PIPELINE_NAME = 'ivf_pipeline'
+from approximate_ivf import INDEX_NAME as DESTINATION_INDEX_NAME
 
 
 # Defines the index mapping for training data with basic movie metadata fields.
@@ -94,8 +93,7 @@ TRAINING_INDEX_MAPPING = {
         "actors": {"type": "text",
                    "fields": {
                     "keyword": {"type": "keyword", "ignore_above": 256}
-                   }},
-    }}}
+}}}}}
 
 
 # Ingest pipeline that the code uses to create the vector embeddings it loads
@@ -198,6 +196,9 @@ def train(os_client: OpenSearch, model_id, model_dimensions, skip_if_exists=True
       return
     else:
       logging.info(f"Deleting model {TRAINING_MODEL_NAME}")
+      if os_client.indices.exists(index=DESTINATION_INDEX_NAME):
+        logging.info(f"Index {DESTINATION_INDEX_NAME} is using the model, deleting that index")
+        os_client.indices.delete(index=DESTINATION_INDEX_NAME)
       os_client.transport.perform_request(
         'DELETE', f'/_plugins/_knn/models/{TRAINING_MODEL_NAME}'
       )
